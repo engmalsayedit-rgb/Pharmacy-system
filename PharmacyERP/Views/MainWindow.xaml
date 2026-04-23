@@ -1,0 +1,108 @@
+<Window x:Class="PharmacyERP.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        xmlns:viewmodels="clr-namespace:PharmacyERP.ViewModels"
+        Title="Pharmacy ERP System" Height="700" Width="1200"
+        WindowStartupLocation="CenterScreen"
+        TextElement.Foreground="{DynamicResource MaterialDesignBody}"
+        TextElement.FontWeight="Regular"
+        TextElement.FontSize="14"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="Auto"
+        Background="{DynamicResource MaterialDesignPaper}"
+        FontFamily="{DynamicResource MaterialDesignFont}">
+
+    <Window.DataContext>
+        <viewmodels:MainViewModel />
+    </Window.DataContext>
+    
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar Navigation -->
+        <Border Grid.Column="0" Background="{DynamicResource PrimaryHueDarkBrush}">
+            <DockPanel>
+                <!-- Top: Logo + Nav buttons -->
+                <StackPanel DockPanel.Dock="Top" Margin="0,20,0,0">
+                    <TextBlock Text="💊 Pharmacy ERP" Foreground="White" FontSize="20" FontWeight="Bold"
+                               HorizontalAlignment="Center" Margin="10,0,10,10" TextWrapping="Wrap" />
+
+                    <!-- Current User Display -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,30">
+                        <materialDesign:PackIcon Kind="AccountCircle" Foreground="#BBBBBB" Margin="0,0,5,0" />
+                        <TextBlock Text="{Binding CurrentUserName}" Foreground="#BBBBBB" FontSize="14" />
+                    </StackPanel>
+
+                    <Button Content="🏠  Dashboard" Command="{Binding NavigateDashboardCommand}"
+                            Visibility="{Binding IsAdminVisible}"
+                            Style="{StaticResource MaterialDesignFlatLightBgButton}"
+                            Background="Transparent" Foreground="White"
+                            FontSize="15" Height="50"
+                            HorizontalContentAlignment="Left" Padding="20,0,0,0" Margin="0,3" />
+
+                    <Button Content="📦  Inventory" Command="{Binding NavigateInventoryCommand}"
+                            Visibility="{Binding IsAdminVisible}"
+                            Style="{StaticResource MaterialDesignFlatLightBgButton}"
+                            Background="Transparent" Foreground="White"
+                            FontSize="15" Height="50"
+                            HorizontalContentAlignment="Left" Padding="20,0,0,0" Margin="0,3" />
+
+                    <Button Content="🛒  Point of Sale" Command="{Binding NavigatePOSCommand}"
+                            Style="{StaticResource MaterialDesignFlatLightBgButton}"
+                            Background="Transparent" Foreground="White"
+                            FontSize="15" Height="50"
+                            HorizontalContentAlignment="Left" Padding="20,0,0,0" Margin="0,3" />
+
+                    <Button Content="👥  Manage Users" Command="{Binding NavigateUsersCommand}"
+                            Visibility="{Binding IsAdminVisible}"
+                            Style="{StaticResource MaterialDesignFlatLightBgButton}"
+                            Background="Transparent" Foreground="White"
+                            FontSize="15" Height="50"
+                            HorizontalContentAlignment="Left" Padding="20,0,0,0" Margin="0,3" />
+
+                    <Button Content="🏷️  Categories/Suppliers" Command="{Binding NavigateCategoriesCommand}"
+                            Visibility="{Binding IsAdminVisible}"
+                            Style="{StaticResource MaterialDesignFlatLightBgButton}"
+                            Background="Transparent" Foreground="White"
+                            FontSize="15" Height="50"
+                            HorizontalContentAlignment="Left" Padding="20,0,0,0" Margin="0,3" />
+
+                    <Button Content="⚙️  Settings" Command="{Binding NavigateSettingsCommand}"
+                            Visibility="{Binding IsAdminVisible}"
+                            Style="{StaticResource MaterialDesignFlatLightBgButton}"
+                            Background="Transparent" Foreground="White"
+                            FontSize="15" Height="50"
+                            HorizontalContentAlignment="Left" Padding="20,0,0,0" Margin="0,3" />
+                </StackPanel>
+
+                <!-- Bottom: Status Panel -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="10,0,10,20">
+                    <Border Background="#33ffffff" CornerRadius="5" Padding="10">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                                <materialDesign:PackIcon Kind="Wifi" Foreground="White" Margin="0,0,5,0" />
+                                <TextBlock Text="{Binding ConnectionStatus}" Foreground="White" FontWeight="Bold" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon Kind="Sync" Foreground="White" Margin="0,0,5,0" />
+                                <TextBlock Text="{Binding SyncStatus}" Foreground="White" FontSize="12" Opacity="0.8" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Spacer -->
+                <Border />
+            </DockPanel>
+        </Border>
+
+        <!-- Main Content Area -->
+        <Grid Grid.Column="1" Background="#F0F2F5">
+            <ContentControl Content="{Binding CurrentView}" Margin="10" />
+        </Grid>
+    </Grid>
+</Window>

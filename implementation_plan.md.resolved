@@ -1,0 +1,57 @@
+# Design and Implementation Plan: Pharmacy ERP System
+
+This plan outlines the architecture for building the Pharmacy ERP system using C# WPF for the front-end Desktop App and Microsoft SQL Server for the database.
+
+## User Review Required
+> [!IMPORTANT]
+> Please review this architecture. Let me know if you are satisfied so I can execute the `dotnet new wpf` command to generate the project files and scaffold the database models in your workspace `d:\Pharmacy system`.
+
+## Proposed Architecture
+The application will follow the **MVVM** (Model-View-ViewModel) architectural pattern to ensure clean separation between the database, the rules, and the User Interface.
+
+### Core Technologies
+*   **Desktop UI Framework:** C# WPF (.NET 8).
+*   **Database:** Microsoft SQL Server (accessed via Entity Framework Core).
+*   **UI Controls/Theming:** MaterialDesignThemes (or MahApps.Metro) to ensure a modern, premium, and beautiful design.
+
+### Directory Structure Mockup
+The solution will be structured cleanly to ensure maintainability:
+```text
+d:\Pharmacy system\PharmacyERP\
+├── Models/              # Database entities (Medicines, Sales, Users, Prescriptions).
+│   ├── Entities/
+│   └── AppDbContext.cs  # SQL Server EF Core Context.
+├── ViewModels/          # Logic layer handling user interactions.
+│   ├── MainViewModel.cs
+│   ├── InventoryViewModel.cs
+│   └── POSViewModel.cs
+├── Views/               # XAML UI files.
+│   ├── MainWindow.xaml
+│   ├── InventoryView.xaml
+│   └── POSView.xaml
+├── Services/            # External APIs and business logic.
+│   └── DrugInteractionService.cs
+└── App.xaml
+```
+
+## Proposed Changes
+### [Project Initialization]
+*   Create a blank C# WPF project in `d:\Pharmacy system`.
+*   Install necessary NuGet packages: `Microsoft.EntityFrameworkCore.SqlServer`, `MaterialDesignThemes`.
+
+### [Database Layer]
+*   Set up the `AppDbContext` and entity models for `Medicine`, `Category`, `Supplier`, `Sale`, `SaleItem`, `User`.
+*   Create the first EF Core Migration and apply it to a local SQL Server instance.
+
+### [UI / UX Implementation]
+*   Build a dynamic sidebar layout in `MainWindow.xaml` to navigate between Inventory, POS, and Dashboard.
+
+## Verification Plan
+### Automated Tests
+*   Run `dotnet build` to ensure the project compiles successfully.
+*   Make sure `dotnet ef migrations add InitialCreate` creates a valid schema.
+
+### Manual Verification
+*   Start the WPF app locally.
+*   Verify the navigation between modules (Inventory, POS, Analytical Dashboard) works seamlessly.
+*   Verify CRUD operations on the `Medicines` table work correctly when connected to SQL Server.

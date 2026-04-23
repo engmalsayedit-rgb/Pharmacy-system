@@ -1,0 +1,155 @@
+<UserControl x:Class="PharmacyERP.Views.POSView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             Background="{DynamicResource MaterialDesignPaper}"
+             PreviewKeyDown="UserControl_PreviewKeyDown"
+             Focusable="True">
+    
+    <UserControl.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding CheckoutCommand}" />
+    </UserControl.InputBindings>
+
+    <Grid Margin="20">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="6*" />
+            <ColumnDefinition Width="4*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Side: Search & Medicine List -->
+        <Border Grid.Column="0" Margin="0,0,10,0" Padding="15" Background="White" CornerRadius="8">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="10" Color="Black" Opacity="0.1" ShadowDepth="2" />
+            </Border.Effect>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    
+                    <TextBox x:Name="SearchBox" Grid.Column="0"
+                             Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                             materialDesign:HintAssist.Hint="Search by Name, Barcode, or Ingredient..."
+                             materialDesign:TextFieldAssist.HasClearButton="True"
+                             Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                             FontSize="16">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding AddToCartCommand}" />
+                        </TextBox.InputBindings>
+                    </TextBox>
+                    
+                    <Button Grid.Column="1" Command="{Binding AddToCartCommand}"
+                            Content="Add to Cart"
+                            Style="{StaticResource MaterialDesignRaisedButton}"
+                            Margin="10,0,0,0" />
+                </Grid>
+
+                <DataGrid Grid.Row="1"
+                          ItemsSource="{Binding SearchResultMedicines}"
+                          SelectedItem="{Binding SelectedSearchMedicine}"
+                          AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
+                          materialDesign:DataGridAssist.CellPadding="10">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Commercial Name" Binding="{Binding CommercialName}" Width="*" />
+                        <DataGridTextColumn Header="Active Ingredient" Binding="{Binding ActiveIngredient}" Width="*" />
+                        <DataGridTextColumn Header="Stock" Binding="{Binding StockQuantity}" />
+                        <DataGridTextColumn Header="Price" Binding="{Binding SellingPrice, StringFormat=C}" />
+                        <DataGridTextColumn Header="Earliest Expiry" Binding="{Binding EarliestExpiryDate, StringFormat=d}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Border>
+
+        <!-- Right Side: Cart & Checkout -->
+        <Border Grid.Column="1" Padding="15" Background="#F8F9FA" CornerRadius="8">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="10" Color="Black" Opacity="0.1" ShadowDepth="2" />
+            </Border.Effect>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Text="Current Sale (Cart)"
+                           FontSize="22" FontWeight="Bold"
+                           Foreground="{DynamicResource PrimaryHueDarkBrush}"
+                           Margin="0,0,0,10" />
+
+                <!-- Drug Interaction Warning Box -->
+                <Border Grid.Row="1"
+                        Background="#FFF3F3" BorderBrush="Red" BorderThickness="1"
+                        CornerRadius="4" Padding="10" Margin="0,0,0,10"
+                        Visibility="{Binding InteractionWarnings,
+                                             Converter={StaticResource StringToVisibilityConverter},
+                                             FallbackValue=Collapsed}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="Alert" Foreground="Red"
+                                                 Width="24" Height="24"
+                                                 VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <TextBlock Text="{Binding InteractionWarnings}" Foreground="Red"
+                                   FontWeight="Bold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Cart Items DataGrid -->
+                <DataGrid Grid.Row="2"
+                          ItemsSource="{Binding CartItems}"
+                          SelectedItem="{Binding SelectedCartItem}"
+                          AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
+                          materialDesign:DataGridAssist.CellPadding="5"
+                          Background="White">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Item" Binding="{Binding Medicine.CommercialName}" Width="*" />
+                        <DataGridTextColumn Header="Qty" Binding="{Binding Quantity}" />
+                        <DataGridTextColumn Header="Price" Binding="{Binding UnitPrice, StringFormat=C}" />
+                        <DataGridTextColumn Header="Total" Binding="{Binding TotalPrice, StringFormat=C}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- Total & Action Buttons -->
+                <StackPanel Grid.Row="3" Margin="0,15,0,0">
+                    <Border Background="{DynamicResource PrimaryHueMidBrush}" CornerRadius="5" Padding="15" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Total Amount:" FontSize="20" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding TotalAmount, StringFormat=C}" FontSize="24" FontWeight="Bold" Foreground="White" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Border>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Command="{Binding RemoveFromCartCommand}"
+                                Content="Remove Item"
+                                Style="{StaticResource MaterialDesignOutlinedButton}"
+                                Margin="0,0,5,0" />
+                        <Button Grid.Column="1" Command="{Binding ClearCartCommand}"
+                                Content="Clear Cart"
+                                Style="{StaticResource MaterialDesignFlatButton}"
+                                Foreground="Red" Margin="5,0,5,0" />
+                        <Button Grid.Column="2" Command="{Binding CheckoutCommand}"
+                                Content="Checkout (F5)"
+                                Style="{StaticResource MaterialDesignRaisedButton}"
+                                Background="#4CAF50" BorderBrush="#4CAF50"
+                                Foreground="White" Margin="5,0,0,0" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
