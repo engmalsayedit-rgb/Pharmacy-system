@@ -2,7 +2,9 @@ using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
-using System.Windows.Input;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
 using PharmacyERP.Models;
 using PharmacyERP.Models.Entities;
 using PharmacyERP.Services;
@@ -315,7 +317,6 @@ namespace PharmacyERP.ViewModels
         {
             try
             {
-                // Reload sale with user context
                 using var context = new AppDbContext();
                 var fullSale = context.Sales
                     .Include(s => s.User)
@@ -326,17 +327,60 @@ namespace PharmacyERP.ViewModels
                 if (fullSale == null) return;
 
                 var pharmacyInfo = SettingsViewModel.GetCurrentSettings();
-                string receiptText = ReceiptService.Instance.GenerateReceiptText(
-                    fullSale, 
-                    pharmacyInfo.PharmacyName, 
-                    pharmacyInfo.Address, 
-                    pharmacyInfo.Phone);
-
-                // For a real app, we might use a FlowDocument and PrintDialog.
-                // For this demo, we'll save it as a TXT file and show it to the user.
-                ReceiptService.Instance.SaveReceiptToFile(receiptText, fullSale.Id.ToString());
                 
-                MessageBox.Show($"Receipt generated and saved to 'Receipts' folder.\n\n--- PREVIEW ---\n\n{receiptText}", "Receipt", MessageBoxButton.OK, MessageBoxImage.Information);
+                // Build a FlowDocument representing the thermal receipt block
+                FlowDocument receiptDoc = new FlowDocument
+                {
+                    FontFamily = new FontFamily("Courier New"),
+                    FontSize = 12,
+                    PagePadding = new Thickness(0),
+                    ColumnWidth = 300 // Standard 80mm thermal paper width approx
+                };
+
+                Paragraph header = new Paragraph();
+                header.TextAlignment = TextAlignment.Center;
+                header.Inlines.Add(new Bold(new Run(pharmacyInfo.PharmacyName + "\n")));
+                header.Inlines.Add(new Run(pharmacyInfo.Address + "\n"));
+                header.Inlines.Add(new Run("Tel: " + pharmacyInfo.Phone + "\n"));
+                header.Inlines.Add(new Run("--------------------------------\n"));
+                header.Inlines.Add(new Run($"Invoice No: {fullSale.Id}\n"));
+                header.Inlines.Add(new Run($"Date: {fullSale.SaleDate:g}\n"));
+                header.Inlines.Add(new Run($"Cashier: {fullSale.User?.Username}\n"));
+                header.Inlines.Add(new Run("--------------------------------\n"));
+                receiptDoc.Blocks.Add(header);
+
+                Paragraph itemsPara = new Paragraph();
+                foreach (var item in fullSale.SaleItems)
+                {
+                    string name = item.Medicine?.CommercialName ?? "Unknown";
+                    if (name.Length > 20) name = name.Substring(0, 17) + "...";
+                    
+                    itemsPara.Inlines.Add(new Run($"{name.PadRight(20)} x{item.Quantity}\n"));
+                    itemsPara.Inlines.Add(new Run($"   {item.UnitPrice:C}          {item.TotalPrice:C}\n"));
+                }
+                itemsPara.Inlines.Add(new Run("--------------------------------\n"));
+                receiptDoc.Blocks.Add(itemsPara);
+
+                Paragraph footer = new Paragraph();
+                footer.TextAlignment = TextAlignment.Right;
+                footer.Inlines.Add(new Bold(new Run($"TOTAL: {fullSale.TotalAmount:C}\n")));
+                footer.Inlines.Add(new Run("\n"));
+                footer.Inlines.Add(new Run("Thank You & Get Well Soon!\n"));
+                footer.TextAlignment = TextAlignment.Center;
+                receiptDoc.Blocks.Add(footer);
+
+                var pd = new PrintDialog();
+                // We ask user for printer selection
+                if (pd.ShowDialog() == true)
+                {
+                    IDocumentPaginatorSource idpSource = receiptDoc;
+                    pd.PrintDocument(idpSource.DocumentPaginator, "Pharmacy Receipt_" + fullSale.Id);
+                }
+                else
+                {
+                    // If user cancels printing dialog, we can fallback to save txt or just show a message
+                    MessageBox.Show("Printing was cancelled.", "Print Cancelled", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
             }
             catch (Exception ex)
             {

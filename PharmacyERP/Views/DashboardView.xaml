@@ -9,6 +9,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <!-- Header -->
@@ -103,6 +104,27 @@
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="Top 5 Selling Items" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryHueMidBrush}" Margin="0,0,0,15" />
                     <lvc:PieChart Grid.Row="1" Series="{Binding TopSellingSeries}" LegendPosition="Right" />
+                </Grid>
+            </materialDesign:Card>
+        </Grid>
+
+        <!-- Alerts Row -->
+        <Grid Grid.Row="3" Margin="0,20,0,0">
+            <materialDesign:Card Margin="10" Padding="20" UniformCornerRadius="10" Background="White">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="Expiring Soon (≤ 30 Days)" FontSize="18" FontWeight="SemiBold" Foreground="#F44336" Margin="0,0,0,15" />
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding ExpiringBatches}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" materialDesign:DataGridAssist.CellPadding="10">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Medicine" Binding="{Binding Medicine.CommercialName}" Width="*" />
+                            <DataGridTextColumn Header="Batch" Binding="{Binding BatchNumber}" />
+                            <DataGridTextColumn Header="Quantity" Binding="{Binding Quantity}" />
+                            <DataGridTextColumn Header="Expiry Date" Binding="{Binding ExpiryDate, StringFormat=d}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
                 </Grid>
             </materialDesign:Card>
         </Grid>

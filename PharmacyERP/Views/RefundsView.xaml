@@ -1,0 +1,75 @@
+
+<UserControl x:Class="PharmacyERP.Views.RefundsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             Background="{DynamicResource MaterialDesignPaper}">
+    <Grid Margin="30">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <TextBlock Grid.Row="0" Text="Returns &amp; Refunds" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource PrimaryHueDarkBrush}" Margin="0,0,0,20" />
+
+        <!-- Search Bar -->
+        <materialDesign:Card Grid.Row="1" Padding="20" UniformCornerRadius="10" Margin="0,0,0,20" Background="White">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0" materialDesign:HintAssist.Hint="Enter Invoice ID to Search..." 
+                         Text="{Binding InvoiceIdSearch, UpdateSourceTrigger=PropertyChanged}" 
+                         Style="{StaticResource MaterialDesignOutlinedTextBox}" FontSize="16" Margin="0,0,20,0"/>
+                <Button Grid.Column="1" Command="{Binding SearchInvoiceCommand}" Content="Search Invoice" Style="{StaticResource MaterialDesignRaisedButton}" Height="45" FontSize="15" />
+            </Grid>
+        </materialDesign:Card>
+
+        <!-- Invoice Details & Items -->
+        <Grid Grid.Row="2" Visibility="{Binding CurrentSale, Converter={StaticResource StringToVisibilityConverter}, FallbackValue=Collapsed}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*" />
+                <ColumnDefinition Width="7*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Invoice Info -->
+            <materialDesign:Card Grid.Column="0" Padding="20" UniformCornerRadius="10" Margin="0,0,15,0" Background="#F5F5F5" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock Text="Invoice Summary" FontWeight="Bold" FontSize="18" Margin="0,0,0,15" Foreground="{DynamicResource PrimaryHueMidBrush}"/>
+                    <TextBlock Text="{Binding CurrentSale.Id, StringFormat='Invoice No: \{0\}'}" FontSize="16" Margin="0,5" />
+                    <TextBlock Text="{Binding CurrentSale.SaleDate, StringFormat='Date: \{0:g\}'}" FontSize="14" Opacity="0.8" Margin="0,5" />
+                    <TextBlock Text="{Binding CurrentSale.User.Username, StringFormat='Cashier: \{0\}'}" FontSize="14" Opacity="0.8" Margin="0,5" />
+                    <Separator Margin="0,15" />
+                    <TextBlock Text="{Binding CurrentSale.TotalAmount, StringFormat='Net Total: \{0:C\}'}" FontSize="20" FontWeight="Bold" Foreground="#4CAF50" Margin="0,5" />
+                </StackPanel>
+            </materialDesign:Card>
+
+            <!-- Items Grid -->
+            <materialDesign:Card Grid.Column="1" Padding="20" UniformCornerRadius="10" Background="White">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    
+                    <TextBlock Grid.Row="0" Text="Purchased Items" FontWeight="Bold" FontSize="18" Margin="0,0,0,15" Foreground="{DynamicResource PrimaryHueMidBrush}"/>
+
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding SaleItems}" SelectedItem="{Binding SelectedItem}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" materialDesign:DataGridAssist.CellPadding="10">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Medicine" Binding="{Binding Medicine.CommercialName}" Width="*" />
+                            <DataGridTextColumn Header="Unit Price" Binding="{Binding UnitPrice, StringFormat=C}" />
+                            <DataGridTextColumn Header="Quantity" Binding="{Binding Quantity}" />
+                            <DataGridTextColumn Header="Row Total" Binding="{Binding TotalPrice, StringFormat=C}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <Button Grid.Row="2" Command="{Binding RefundItemCommand}" Content="Refund Selected Item" Style="{StaticResource MaterialDesignRaisedButton}" Background="#F44336" BorderBrush="#F44336" Foreground="White" HorizontalAlignment="Right" Margin="0,20,0,0" Height="45" FontSize="15" />
+                </Grid>
+            </materialDesign:Card>
+        </Grid>
+    </Grid>
+</UserControl>

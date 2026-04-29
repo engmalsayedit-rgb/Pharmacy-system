@@ -37,6 +37,8 @@ namespace PharmacyERP.ViewModels
         public ICommand NavigateUsersCommand { get; }
         public ICommand NavigateCategoriesCommand { get; }
         public ICommand NavigateSettingsCommand { get; }
+        public ICommand NavigateReportsCommand { get; }
+        public ICommand NavigateRefundsCommand { get; }
 
         public MainViewModel()
         {
@@ -46,6 +48,8 @@ namespace PharmacyERP.ViewModels
             NavigateUsersCommand = new RelayCommand(_ => CurrentView = new UsersViewModel());
             NavigateCategoriesCommand = new RelayCommand(_ => CurrentView = new CategoriesSuppliersViewModel());
             NavigateSettingsCommand = new RelayCommand(_ => CurrentView = new SettingsViewModel());
+            NavigateReportsCommand = new RelayCommand(_ => CurrentView = new ReportsViewModel());
+            NavigateRefundsCommand = new RelayCommand(_ => CurrentView = new RefundsViewModel());
 
             // Default startup view based on roles
             if (PharmacyERP.Helpers.AppSession.IsAdmin)

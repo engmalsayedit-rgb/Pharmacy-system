@@ -71,6 +71,20 @@
                             FontSize="15" Height="50"
                             HorizontalContentAlignment="Left" Padding="20,0,0,0" Margin="0,3" />
 
+                    <Button Content="📊  Reports" Command="{Binding NavigateReportsCommand}"
+                            Visibility="{Binding IsAdminVisible}"
+                            Style="{StaticResource MaterialDesignFlatLightBgButton}"
+                            Background="Transparent" Foreground="White"
+                            FontSize="15" Height="50"
+                            HorizontalContentAlignment="Left" Padding="20,0,0,0" Margin="0,3" />
+
+                    <Button Content="↩️  Refunds" Command="{Binding NavigateRefundsCommand}"
+                            Visibility="{Binding IsAdminVisible}"
+                            Style="{StaticResource MaterialDesignFlatLightBgButton}"
+                            Background="Transparent" Foreground="White"
+                            FontSize="15" Height="50"
+                            HorizontalContentAlignment="Left" Padding="20,0,0,0" Margin="0,3" />
+
                     <Button Content="⚙️  Settings" Command="{Binding NavigateSettingsCommand}"
                             Visibility="{Binding IsAdminVisible}"
                             Style="{StaticResource MaterialDesignFlatLightBgButton}"

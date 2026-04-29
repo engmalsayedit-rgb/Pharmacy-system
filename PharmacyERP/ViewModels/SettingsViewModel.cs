@@ -26,11 +26,13 @@ namespace PharmacyERP.ViewModels
         }
 
         public ICommand SaveCommand { get; }
+        public ICommand BackupDatabaseCommand { get; }
 
         public SettingsViewModel()
         {
             LoadSettings();
             SaveCommand = new RelayCommand(_ => SaveSettings());
+            BackupDatabaseCommand = new RelayCommand(_ => BackupDatabase());
         }
 
         private void LoadSettings()
@@ -65,6 +67,38 @@ namespace PharmacyERP.ViewModels
             catch (Exception ex)
             {
                 MessageBox.Show($"Failed to save settings: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void BackupDatabase()
+        {
+            try
+            {
+                string dbFileName = "pharmacy.db";
+                if (!File.Exists(dbFileName))
+                {
+                    MessageBox.Show("Database file not found. Nothing to backup.", "Backup", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                // Default backup folder in Documents
+                string documentsPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                string backupDir = Path.Combine(documentsPath, "PharmacyERP_Backups");
+                if (!Directory.Exists(backupDir))
+                {
+                    Directory.CreateDirectory(backupDir);
+                }
+
+                string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                string backupFilePath = Path.Combine(backupDir, $"pharmacy_backup_{timestamp}.db");
+
+                File.Copy(dbFileName, backupFilePath, overwrite: true);
+
+                MessageBox.Show($"Backup successfully created at:\n{backupFilePath}", "Backup Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Backup failed: {ex.Message}", "Backup Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 

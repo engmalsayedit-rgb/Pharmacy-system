@@ -14,6 +14,13 @@ namespace PharmacyERP.ViewModels
         private ObservableCollection<Medicine> _medicines;
         private Medicine _selectedMedicine;
 
+        // Collections for the selected medicine
+        private ObservableCollection<MedicineBatch> _medicineBatches;
+        private ObservableCollection<MedicineBarcode> _medicineBarcodes;
+        private MedicineBatch _selectedBatch;
+        private MedicineBarcode _selectedBarcode;
+        private string _newBarcode;
+
         // Form Fields
         private string _searchQuery;
         private string _commercialName;
@@ -63,10 +70,30 @@ namespace PharmacyERP.ViewModels
                         // Find category and supplier in lists
                         SelectedCategory = AllCategories?.FirstOrDefault(c => c.Id == _selectedMedicine.CategoryId);
                         SelectedSupplier = AllSuppliers?.FirstOrDefault(s => s.Id == _selectedMedicine.SupplierId);
+
+                        // Load Batches and Barcodes
+                        using var context = new AppDbContext();
+                        var med = context.Medicines.Include(m => m.Batches).Include(m => m.Barcodes).FirstOrDefault(m => m.Id == _selectedMedicine.Id);
+                        if (med != null)
+                        {
+                            MedicineBatches = new ObservableCollection<MedicineBatch>(med.Batches ?? new System.Collections.Generic.List<MedicineBatch>());
+                            MedicineBarcodes = new ObservableCollection<MedicineBarcode>(med.Barcodes ?? new System.Collections.Generic.List<MedicineBarcode>());
+                        }
+                    }
+                    else
+                    {
+                        MedicineBatches = new ObservableCollection<MedicineBatch>();
+                        MedicineBarcodes = new ObservableCollection<MedicineBarcode>();
                     }
                 }
             }
         }
+
+        public ObservableCollection<MedicineBatch> MedicineBatches { get => _medicineBatches; set => SetProperty(ref _medicineBatches, value); }
+        public ObservableCollection<MedicineBarcode> MedicineBarcodes { get => _medicineBarcodes; set => SetProperty(ref _medicineBarcodes, value); }
+        public MedicineBatch SelectedBatch { get => _selectedBatch; set => SetProperty(ref _selectedBatch, value); }
+        public MedicineBarcode SelectedBarcode { get => _selectedBarcode; set => SetProperty(ref _selectedBarcode, value); }
+        public string NewBarcode { get => _newBarcode; set => SetProperty(ref _newBarcode, value); }
 
         // Properties
         public string SearchQuery
@@ -95,6 +122,9 @@ namespace PharmacyERP.ViewModels
         public ICommand SaveMedicineCommand { get; }
         public ICommand DeleteMedicineCommand { get; }
         public ICommand ClearFormCommand { get; }
+        public ICommand AddBarcodeCommand { get; }
+        public ICommand DeleteBarcodeCommand { get; }
+        public ICommand DeleteBatchCommand { get; }
 
         public InventoryViewModel()
         {
@@ -102,6 +132,9 @@ namespace PharmacyERP.ViewModels
             SaveMedicineCommand = new RelayCommand(_ => SaveMedicine(), _ => CanSaveMedicine());
             DeleteMedicineCommand = new RelayCommand(_ => DeleteMedicine(), _ => SelectedMedicine != null);
             ClearFormCommand = new RelayCommand(_ => ClearForm());
+            AddBarcodeCommand = new RelayCommand(_ => AddBarcode(), _ => SelectedMedicine != null && !string.IsNullOrWhiteSpace(NewBarcode));
+            DeleteBarcodeCommand = new RelayCommand(_ => DeleteBarcode(), _ => SelectedBarcode != null);
+            DeleteBatchCommand = new RelayCommand(_ => DeleteBatch(), _ => SelectedBatch != null);
 
             // Load initial data
             LoadMedicines();
@@ -248,6 +281,65 @@ namespace PharmacyERP.ViewModels
             }
         }
 
+        private void AddBarcode()
+        {
+            if (SelectedMedicine == null || string.IsNullOrWhiteSpace(NewBarcode)) return;
+            try
+            {
+                using var context = new AppDbContext();
+                context.MedicineBarcodes.Add(new MedicineBarcode { MedicineId = SelectedMedicine.Id, Barcode = NewBarcode });
+                context.SaveChanges();
+                NewBarcode = string.Empty;
+                
+                // Refresh barcodes
+                var med = context.Medicines.Include(m => m.Barcodes).FirstOrDefault(m => m.Id == SelectedMedicine.Id);
+                MedicineBarcodes = new ObservableCollection<MedicineBarcode>(med?.Barcodes ?? new System.Collections.Generic.List<MedicineBarcode>());
+            }
+            catch { }
+        }
+
+        private void DeleteBarcode()
+        {
+            if (SelectedBarcode == null) return;
+            try
+            {
+                using var context = new AppDbContext();
+                var bc = context.MedicineBarcodes.Find(SelectedBarcode.Id);
+                if (bc != null)
+                {
+                    context.MedicineBarcodes.Remove(bc);
+                    context.SaveChanges();
+                }
+                MedicineBarcodes.Remove(SelectedBarcode);
+            }
+            catch { }
+        }
+
+        private void DeleteBatch()
+        {
+            if (SelectedBatch == null) return;
+            try
+            {
+                using var context = new AppDbContext();
+                var b = context.MedicineBatches.Find(SelectedBatch.Id);
+                if (b != null)
+                {
+                    context.MedicineBatches.Remove(b);
+                    // Also deduct from global stock quantity
+                    var med = context.Medicines.Find(b.MedicineId);
+                    if (med != null)
+                    {
+                        med.StockQuantity -= b.Quantity;
+                        if (med.StockQuantity < 0) med.StockQuantity = 0;
+                    }
+                    context.SaveChanges();
+                }
+                MedicineBatches.Remove(SelectedBatch);
+                LoadMedicines(); // Refresh grid
+            }
+            catch { }
+        }
+
         private void ClearForm()
         {
             SelectedMedicine = null;
@@ -259,6 +351,9 @@ namespace PharmacyERP.ViewModels
             StockQuantity = 0;
             ExpiryDate = DateTime.Now.AddYears(1);
             Manufacturer = string.Empty;
+            MedicineBatches?.Clear();
+            MedicineBarcodes?.Clear();
+            NewBarcode = string.Empty;
         }
     }
 }

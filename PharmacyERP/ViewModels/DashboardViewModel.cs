@@ -17,6 +17,13 @@ namespace PharmacyERP.ViewModels
         private int _totalMedicinesInStock;
         private int _lowStockAlerts;
         private int _expiredMedicinesAlerts;
+        private ObservableCollection<MedicineBatch> _expiringBatches;
+        
+        public ObservableCollection<MedicineBatch> ExpiringBatches
+        {
+            get => _expiringBatches;
+            set => SetProperty(ref _expiringBatches, value);
+        }
         
         public decimal TotalSalesToday
         {
@@ -90,6 +97,13 @@ namespace PharmacyERP.ViewModels
                     LowStockAlerts = context.Medicines.Count(m => m.StockQuantity <= 5 && m.StockQuantity > 0);
 
                     ExpiredMedicinesAlerts = context.MedicineBatches.Count(m => m.Quantity > 0 && m.ExpiryDate <= DateTime.Now.AddDays(30));
+
+                    var expiring = context.MedicineBatches
+                        .Include(m => m.Medicine)
+                        .Where(m => m.Quantity > 0 && m.ExpiryDate <= DateTime.Now.AddDays(30))
+                        .OrderBy(m => m.ExpiryDate)
+                        .ToList();
+                    ExpiringBatches = new ObservableCollection<MedicineBatch>(expiring);
 
                     // Charts Data
                     var sevenDaysAgo = today.AddDays(-6);

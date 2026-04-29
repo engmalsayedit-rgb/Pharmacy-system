@@ -97,6 +97,45 @@
                                   DisplayMemberPath="Name"
                                   Style="{StaticResource MaterialDesignFloatingHintComboBox}" 
                                   Margin="0,0,0,15" />
+
+                        <!-- Batches Section -->
+                        <TextBlock Text="Stock Batches" FontWeight="Bold" Margin="0,10,0,5" Foreground="{DynamicResource PrimaryHueMidBrush}"/>
+                        <DataGrid ItemsSource="{Binding MedicineBatches}" SelectedItem="{Binding SelectedBatch}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Height="120" Margin="0,0,0,5">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Batch" Binding="{Binding BatchNumber}" Width="*" />
+                                <DataGridTextColumn Header="Qty" Binding="{Binding Quantity}" Width="Auto" />
+                                <DataGridTextColumn Header="Expiry" Binding="{Binding ExpiryDate, StringFormat=d}" Width="Auto" />
+                            </DataGrid.Columns>
+                            <DataGrid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Delete Batch" Command="{Binding DeleteBatchCommand}" />
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
+                        </DataGrid>
+                        <Button Content="Delete Selected Batch" Command="{Binding DeleteBatchCommand}" Style="{StaticResource MaterialDesignFlatButton}" Foreground="Red" HorizontalAlignment="Right" Margin="0,0,0,15" />
+
+                        <!-- Barcodes Section -->
+                        <TextBlock Text="Additional Barcodes" FontWeight="Bold" Margin="0,10,0,5" Foreground="{DynamicResource PrimaryHueMidBrush}"/>
+                        <Grid Margin="0,0,0,5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0" materialDesign:HintAssist.Hint="Scan/Type New Barcode" Text="{Binding NewBarcode, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource MaterialDesignFloatingHintTextBox}" Margin="0,0,10,0"/>
+                            <Button Grid.Column="1" Content="Add" Command="{Binding AddBarcodeCommand}" />
+                        </Grid>
+                        <DataGrid ItemsSource="{Binding MedicineBarcodes}" SelectedItem="{Binding SelectedBarcode}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True" Height="120" Margin="0,0,0,5">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Barcode" Binding="{Binding Barcode}" Width="*" />
+                            </DataGrid.Columns>
+                            <DataGrid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Delete Barcode" Command="{Binding DeleteBarcodeCommand}" />
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
+                        </DataGrid>
+                        <Button Content="Delete Selected Barcode" Command="{Binding DeleteBarcodeCommand}" Style="{StaticResource MaterialDesignFlatButton}" Foreground="Red" HorizontalAlignment="Right" Margin="0,0,0,15" />
+
                     </StackPanel>
                 </ScrollViewer>
 
