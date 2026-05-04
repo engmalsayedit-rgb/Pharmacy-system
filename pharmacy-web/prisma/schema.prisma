@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  role         String   @default("CASHIER")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  sales        Sale[]
+}
+
+model Category {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  medicines Medicine[]
+}
+
+model Supplier {
+  id       String     @id @default(cuid())
+  name     String     @unique
+  contact  String?
+  batches  Batch[]
+}
+
+model Medicine {
+  id          String   @id @default(cuid())
+  name        String
+  genericName String?
+  sku         String   @unique
+  description String?
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+  batches     Batch[]
+  saleItems   SaleItem[]
+}
+
+model Batch {
+  id            String    @id @default(cuid())
+  batchNumber   String
+  quantity      Int
+  expiryDate    DateTime
+  purchasePrice Float
+  sellingPrice  Float
+  medicineId    String
+  medicine      Medicine  @relation(fields: [medicineId], references: [id])
+  supplierId    String?
+  supplier      Supplier? @relation(fields: [supplierId], references: [id])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  saleItems     SaleItem[]
+}
+
+model Sale {
+  id            String     @id @default(cuid())
+  totalAmount   Float
+  paymentMethod String     @default("CASH")
+  userId        String
+  user          User       @relation(fields: [userId], references: [id])
+  createdAt     DateTime   @default(now())
+  items         SaleItem[]
+}
+
+model SaleItem {
+  id          String   @id @default(cuid())
+  saleId      String
+  sale        Sale     @relation(fields: [saleId], references: [id])
+  medicineId  String
+  medicine    Medicine @relation(fields: [medicineId], references: [id])
+  batchId     String
+  batch       Batch    @relation(fields: [batchId], references: [id])
+  quantity    Int
+  priceAtSale Float
+}
+
+model SystemSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
