@@ -49,7 +49,7 @@ export default function SettingsPage() {
       .then(res => res.json())
       .then(data => {
         if (Object.keys(data).length > 0) {
-          setSettings(prev => ({ ...prev, ...data }));
+          setSettings((prev: any) => ({ ...prev, ...data }));
         }
       });
   }, []);

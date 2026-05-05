@@ -96,7 +96,7 @@ export default function InventoryPage() {
       showToast(`${formData.name} added to inventory successfully`);
       setIsAddModalOpen(false);
       fetchInventory();
-      setFormData({ name: "", sku: "", category: "General", initialStock: "0", expiryDate: "", price: "0" });
+      setFormData({ name: "", sku: "", category: "General", initialStock: "0", expiryDate: "", price: "0", genericName: "" });
     } catch (e) {
       showToast("Failed to add medicine", "error");
     }
