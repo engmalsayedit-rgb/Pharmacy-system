@@ -43,6 +43,7 @@ export default function SettingsPage() {
     taxRate: "0",
     receiptFooter: ""
   });
+  const [autoBackups, setAutoBackups] = useState<any[]>([]);
 
   useEffect(() => {
     fetch("/api/settings")
@@ -50,6 +51,14 @@ export default function SettingsPage() {
       .then(data => {
         if (Object.keys(data).length > 0) {
           setSettings((prev: any) => ({ ...prev, ...data }));
+        }
+      });
+      
+    fetch("/api/backup/auto")
+      .then(res => res.json())
+      .then(data => {
+        if (data.backups) {
+          setAutoBackups(data.backups);
         }
       });
   }, []);
@@ -112,6 +121,32 @@ export default function SettingsPage() {
         }
       };
       reader.readAsText(file);
+    } catch (e) {
+      alert("Restore failed: " + (e as Error).message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleQuickRestore = async (filename: string) => {
+    const confirmRestore = confirm(t('restore_backup') + "? " + filename + "\n" + (language === 'ar' ? "هذا سيؤدي لمسح البيانات الحالية!" : "This will overwrite current data!"));
+    if (!confirmRestore) return;
+
+    setIsSaving(true);
+    try {
+      const res = await fetch("/api/backup/restore", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename })
+      });
+      
+      const result = await res.json();
+      if (result.success) {
+        alert(language === 'ar' ? "تم استعادة البيانات بنجاح! سيتم إعادة تحميل الصفحة." : "Data restored successfully! Reloading page...");
+        window.location.reload();
+      } else {
+        throw new Error(result.error || result.details);
+      }
     } catch (e) {
       alert("Restore failed: " + (e as Error).message);
     } finally {
@@ -314,17 +349,66 @@ export default function SettingsPage() {
                 <h3 className="text-xl font-bold">{t('backup')}</h3>
               </div>
               
+              {/* Automated Backups Section */}
               <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 space-y-4">
                 <div className="flex items-start gap-4">
                   <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center shrink-0">
-                    <Download className="w-6 h-6 text-primary" />
+                    <ShieldCheck className="w-6 h-6 text-primary" />
+                  </div>
+                  <div className="w-full">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-bold text-lg">Automated SQLite Backups</h4>
+                      <span className="bg-emerald-500/10 text-emerald-500 text-[10px] font-bold px-2 py-1 rounded-full uppercase">Active</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-4">The system automatically creates a daily snapshot of your database file. The last 7 days are retained to save space.</p>
+                    
+                    <div className="space-y-2 mt-4">
+                      {autoBackups.length === 0 ? (
+                        <p className="text-sm italic text-muted-foreground">No automated backups found yet. They will appear here daily.</p>
+                      ) : (
+                        autoBackups.map((bkp, i) => (
+                          <div key={i} className="flex items-center justify-between bg-background border border-border p-3 rounded-lg">
+                            <div className="flex items-center gap-3">
+                              <Database className="w-4 h-4 text-muted-foreground" />
+                              <div>
+                                <p className="text-sm font-bold">{bkp.name}</p>
+                                <p className="text-[10px] text-muted-foreground">{new Date(bkp.date).toLocaleString()} • {bkp.size}</p>
+                              </div>
+                            </div>
+                            <div className="flex gap-2">
+                              <button 
+                                onClick={() => handleQuickRestore(bkp.name)}
+                                className="text-rose-500 hover:bg-rose-500/10 p-2 rounded-lg transition-colors text-xs font-bold flex items-center gap-1"
+                              >
+                                <Upload className="w-3 h-3" /> Quick Restore
+                              </button>
+                              <button 
+                                onClick={() => window.location.href = `/api/backup/auto?download=${bkp.name}`}
+                                className="text-primary hover:bg-primary/10 p-2 rounded-lg transition-colors text-xs font-bold flex items-center gap-1"
+                              >
+                                <Download className="w-3 h-3" /> Download
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Manual JSON Backups Section */}
+              <div className="bg-muted/30 border border-border rounded-2xl p-6 space-y-4">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 bg-muted rounded-xl flex items-center justify-center shrink-0">
+                    <Download className="w-6 h-6 text-muted-foreground" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-lg">{t('create_backup')}</h4>
-                    <p className="text-sm text-muted-foreground mb-4">Export all your data including medicines, sales, and users into a JSON file for safe keeping.</p>
+                    <h4 className="font-bold text-lg">Manual Export (JSON)</h4>
+                    <p className="text-sm text-muted-foreground mb-4">Export all your data including medicines, sales, and users into a JSON file for safe keeping or migration.</p>
                     <button 
                       onClick={handleBackup}
-                      className="bg-primary text-white px-6 py-2.5 rounded-xl font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all flex items-center gap-2"
+                      className="bg-card border border-border text-foreground hover:bg-muted px-6 py-2.5 rounded-xl font-bold transition-all flex items-center gap-2"
                     >
                       <Download className="w-5 h-5" />
                       {t('create_backup')}
@@ -333,14 +417,14 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <div className="bg-muted/30 border border-border rounded-2xl p-6 space-y-4">
+              <div className="bg-rose-500/5 border border-rose-500/20 rounded-2xl p-6 space-y-4">
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-muted rounded-xl flex items-center justify-center shrink-0">
-                    <Upload className="w-6 h-6 text-muted-foreground" />
+                  <div className="w-12 h-12 bg-rose-500/10 rounded-xl flex items-center justify-center shrink-0">
+                    <Upload className="w-6 h-6 text-rose-500" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-lg">{t('restore_backup')}</h4>
-                    <p className="text-sm text-muted-foreground mb-4">Upload a previously exported backup file to restore system data. Note: This will overwrite existing data.</p>
+                    <h4 className="font-bold text-lg text-rose-500">Restore Manual Backup</h4>
+                    <p className="text-sm text-muted-foreground mb-4">Upload a previously exported JSON backup file to restore system data. <strong className="text-rose-500">Note: This will overwrite existing data!</strong></p>
                     <input 
                       type="file" 
                       id="restore-upload" 
@@ -350,7 +434,7 @@ export default function SettingsPage() {
                     />
                     <button 
                       onClick={() => document.getElementById('restore-upload')?.click()}
-                      className="bg-muted text-foreground px-6 py-2.5 rounded-xl font-bold border border-border hover:bg-muted/80 transition-all flex items-center gap-2"
+                      className="bg-rose-500 text-white px-6 py-2.5 rounded-xl font-bold shadow-lg shadow-rose-500/20 hover:bg-rose-600 transition-all flex items-center gap-2"
                     >
                       <Upload className="w-5 h-5" />
                       {t('restore_backup')}

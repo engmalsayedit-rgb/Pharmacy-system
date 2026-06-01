@@ -15,9 +15,15 @@ function getPayload(token: string) {
 export function middleware(request: NextRequest) {
   const token = request.cookies.get("token")?.value;
   const { pathname } = request.nextUrl;
+  
   const isLoginPage = pathname === "/login";
+  const isAuthApi = pathname.startsWith("/api/auth");
 
-  if (!token && !isLoginPage) {
+  // Require auth for everything except login page and auth APIs
+  if (!token && !isLoginPage && !isAuthApi) {
+    if (pathname.startsWith("/api")) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
@@ -30,15 +36,30 @@ export function middleware(request: NextRequest) {
     const role = user?.role;
 
     // RBAC Rules
-    const adminOnlyPaths = ["/users", "/settings", "/reports"];
-    const pharmacistPaths = ["/", "/pos", "/inventory", "/refunds"];
-    const cashierPaths = ["/", "/pos", "/refunds"];
-
-    if (adminOnlyPaths.some(path => pathname.startsWith(path)) && role !== "ADMIN") {
+    const isAdminOnly = 
+      pathname.startsWith("/users") || 
+      pathname.startsWith("/settings") || 
+      pathname.startsWith("/reports") || 
+      pathname.startsWith("/api/users") || 
+      pathname.startsWith("/api/settings") || 
+      pathname.startsWith("/api/reports") || 
+      pathname.startsWith("/api/backup");
+    
+    if (isAdminOnly && role !== "ADMIN") {
+      if (pathname.startsWith("/api")) {
+        return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
+      }
       return NextResponse.redirect(new URL("/", request.url));
     }
 
-    if (role === "CASHIER" && pathname.startsWith("/inventory")) {
+    const isPharmacistOnly = 
+      pathname.startsWith("/inventory") || 
+      (pathname.startsWith("/api/medicines") && request.method !== "GET");
+    
+    if (isPharmacistOnly && role === "CASHIER") {
+      if (pathname.startsWith("/api")) {
+        return NextResponse.json({ error: "Forbidden: Pharmacist access required" }, { status: 403 });
+      }
       return NextResponse.redirect(new URL("/", request.url));
     }
   }
@@ -48,6 +69,7 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico).*)",
+    // Removed 'api' from the ignore list to protect API routes too
+    "/((?!_next/static|_next/image|favicon.ico).*)",
   ],
 };

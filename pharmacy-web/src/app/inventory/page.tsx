@@ -58,16 +58,31 @@ export default function InventoryPage() {
     sellingPrice: "0"
   });
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 15;
+
   const { showToast } = useToast();
 
   const fetchInventory = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/medicines");
-      const data = await res.json();
-      if (Array.isArray(data)) setInventory(data);
+      // 1. Instantly load from local IndexedDB
+      const { db } = await import('@/lib/dexie');
+      const localProducts = await db.medicines.toArray();
+      if (localProducts.length > 0) {
+        setInventory(localProducts);
+      }
+
+      // 2. Silently trigger background sync if online
+      if (navigator.onLine) {
+        import('@/lib/sync').then(({ syncCatalogToLocal }) => {
+          syncCatalogToLocal().then(() => {
+            db.medicines.toArray().then(freshData => setInventory(freshData));
+          }).catch(console.error);
+        });
+      }
     } catch (e) {
-      console.error("Failed to fetch inventory");
+      console.error("Failed to load inventory from local storage", e);
     } finally {
       setLoading(false);
     }
@@ -125,6 +140,18 @@ export default function InventoryPage() {
     }
   };
 
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const filteredInventory = inventory.filter(item => 
+    !searchTerm || 
+    item.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    item.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (item.genericName && item.genericName.toLowerCase().includes(searchTerm.toLowerCase()))
+  );
+
+  const totalPages = Math.ceil(filteredInventory.length / itemsPerPage) || 1;
+  const paginatedInventory = filteredInventory.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
   return (
     <div className="p-8 space-y-8 animate-fade-in relative" dir={isRTL ? "rtl" : "ltr"}>
       <header className="flex justify-between items-end">
@@ -148,6 +175,11 @@ export default function InventoryPage() {
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors w-5 h-5" />
               <input
                 type="text"
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1); // Reset to page 1 on search
+                }}
                 placeholder="Search inventory by name, ingredient, or SKU..."
                 className="w-full bg-card border border-border rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm"
               />
@@ -171,7 +203,7 @@ export default function InventoryPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {inventory.map((item) => {
+                {paginatedInventory.map((item) => {
                   const totalStock = item.batches?.reduce((acc: number, b: any) => acc + b.quantity, 0) || 0;
                   const categoryName = item.category?.name || "General";
                   const sellingPrice = item.batches?.[0]?.sellingPrice || 0;
@@ -233,6 +265,31 @@ export default function InventoryPage() {
                 })}
               </tbody>
             </table>
+            
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="p-4 border-t border-border flex items-center justify-between bg-muted/20">
+                <span className="text-xs text-muted-foreground">
+                  Showing {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, filteredInventory.length)} of {filteredInventory.length} entries
+                </span>
+                <div className="flex gap-2">
+                  <button 
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="px-3 py-1 text-sm border border-border rounded-lg hover:bg-muted disabled:opacity-50 transition-colors"
+                  >
+                    {isRTL ? "السابق" : "Previous"}
+                  </button>
+                  <button 
+                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className="px-3 py-1 text-sm border border-border rounded-lg hover:bg-muted disabled:opacity-50 transition-colors"
+                  >
+                    {isRTL ? "التالي" : "Next"}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

@@ -1,13 +1,19 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import Sidebar from "@/components/Sidebar";
+import LayoutWrapper from "@/components/LayoutWrapper";
 import { ToastProvider } from "@/components/Toast";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { LanguageProvider } from "@/components/LanguageProvider";
+import { SyncProvider } from "@/components/SyncProvider";
+
+export const viewport = {
+  themeColor: "#10b981",
+};
 
 export const metadata: Metadata = {
   title: "Pharmacy ERP | Premium Healthcare Management",
   description: "Modern, high-performance ERP system for pharmacies.",
+  manifest: "/manifest.json",
   other: {
     "google": "notranslate",
   }
@@ -36,12 +42,11 @@ export default function RootLayout({
           <LanguageProvider>
             <div className="flex min-h-screen">
               <ToastProvider>
-                <Sidebar />
-                <main className="flex-1 ltr:ml-64 rtl:mr-64 min-h-screen bg-background/50">
-                  <div className="max-w-[1600px] mx-auto">
+                <SyncProvider>
+                  <LayoutWrapper>
                     {children}
-                  </div>
-                </main>
+                  </LayoutWrapper>
+                </SyncProvider>
               </ToastProvider>
             </div>
           </LanguageProvider>

@@ -22,6 +22,7 @@ import { db } from "@/lib/dexie";
 import { useLanguage } from "@/components/LanguageProvider";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import ReceiptPrinter, { ReceiptPrinterRef } from "@/components/ReceiptPrinter";
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -35,6 +36,7 @@ export default function POSPage() {
   const [products, setProducts] = useState<any[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<any[]>([]);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const printerRef = useRef<ReceiptPrinterRef>(null);
   
   const [paymentMethod, setPaymentMethod] = useState<"Cash" | "Card">("Cash");
   const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState(false);
@@ -58,24 +60,28 @@ export default function POSPage() {
 
   const fetchProducts = async () => {
     try {
-      const res = await fetch("/api/medicines");
-      if (!res.ok) throw new Error("Server error");
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        setProducts(data);
-        setFilteredProducts(data);
-        // Cache in IndexedDB
-        await db.medicines.clear();
-        await db.medicines.bulkAdd(data);
-      }
-    } catch (e) {
-      console.error("Failed to fetch products from API, trying local storage", e);
-      // Fallback to IndexedDB
+      // 1. Instantly load from local IndexedDB
       const localProducts = await db.medicines.toArray();
       if (localProducts.length > 0) {
         setProducts(localProducts);
         setFilteredProducts(localProducts);
       }
+
+      // 2. Silently trigger background sync if online
+      if (navigator.onLine) {
+        import('@/lib/sync').then(({ syncCatalogToLocal }) => {
+          syncCatalogToLocal().then(() => {
+            // After sync finishes, quietly update the UI with fresh data if query is empty
+            db.medicines.toArray().then(freshData => {
+              setProducts(freshData);
+              // Only update filtered if user hasn't typed anything, so we don't interrupt their search
+              setFilteredProducts(current => current.length === localProducts.length ? freshData : current);
+            });
+          }).catch(console.error);
+        });
+      }
+    } catch (e) {
+      console.error("Failed to load products from local storage", e);
     }
   };
 
@@ -159,7 +165,26 @@ export default function POSPage() {
       if (data.success) {
         setIsProcessing(false);
         setCheckoutComplete(true);
-        setReceiptTrx(data.sale.id.slice(-8).toUpperCase());
+        const receiptNo = data.sale.id.slice(-8).toUpperCase();
+        setReceiptTrx(receiptNo);
+        
+        // Trigger direct print
+        if (printerRef.current) {
+          printerRef.current.printReceipt({
+            pharmacyName: settings?.pharmacyName || t('pharmacy_name') || "Pharmacy",
+            address: settings?.address || "",
+            phone: settings?.phone || "",
+            receiptNo,
+            date: new Date().toLocaleString(),
+            items: cart.map(i => ({ 
+              name: i.name, 
+              quantity: i.quantity, 
+              price: i.batches?.[0]?.sellingPrice || 0 
+            })),
+            total,
+            paymentMethod
+          });
+        }
       } else {
         throw new Error(data.error);
       }
@@ -176,9 +201,28 @@ export default function POSPage() {
         
         setIsProcessing(false);
         setCheckoutComplete(true);
-        setReceiptTrx(`OFF-${pendingId}`);
+        const receiptNo = `OFF-${pendingId}`;
+        setReceiptTrx(receiptNo);
         // Notify user it's saved locally
         console.log("Sale saved locally for later sync");
+        
+        // Trigger direct print
+        if (printerRef.current) {
+          printerRef.current.printReceipt({
+            pharmacyName: settings?.pharmacyName || t('pharmacy_name') || "Pharmacy",
+            address: settings?.address || "",
+            phone: settings?.phone || "",
+            receiptNo,
+            date: new Date().toLocaleString(),
+            items: cart.map(i => ({ 
+              name: i.name, 
+              quantity: i.quantity, 
+              price: i.batches?.[0]?.sellingPrice || 0 
+            })),
+            total,
+            paymentMethod
+          });
+        }
       } catch (localErr) {
         alert("Failed to process transaction: " + (e as Error).message);
         setIsCheckoutModalOpen(false);
@@ -430,6 +474,8 @@ export default function POSPage() {
           </div>
         </div>
       )}
+      
+      <ReceiptPrinter ref={printerRef} />
     </div>
   );
 }

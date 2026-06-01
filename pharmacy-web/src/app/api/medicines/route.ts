@@ -1,18 +1,32 @@
 import { NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
+import { InventoryService } from "@/modules/inventory/InventoryService";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const medicines = await prisma.medicine.findMany({
-      include: {
-        category: true,
-        batches: true,
-      },
-      orderBy: { name: "asc" },
-    });
-    return NextResponse.json(medicines);
+    const { searchParams } = new URL(request.url);
+    const pageStr = searchParams.get("page");
+    const limitStr = searchParams.get("limit");
+    
+    const page = pageStr ? parseInt(pageStr, 10) : 1;
+    const limit = limitStr ? parseInt(limitStr, 10) : undefined;
+
+    const result = await InventoryService.getMedicines(page, limit);
+
+    if (limit) {
+      return NextResponse.json({
+        data: result.medicines,
+        meta: {
+          total: result.total,
+          page: result.page,
+          limit: result.limit,
+          totalPages: limit ? Math.ceil(result.total / limit) : 1
+        }
+      });
+    }
+
+    return NextResponse.json(result.medicines);
   } catch (error) {
     return NextResponse.json({ error: "Failed to fetch medicines" }, { status: 500 });
   }
@@ -20,41 +34,16 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const { name, genericName, sku, categoryId, initialStock, expiryDate, price } = await request.json();
-
-    // Ensure category exists or create a default one
-    let finalCategoryId = categoryId;
-    if (!finalCategoryId) {
-      const defaultCat = await prisma.category.upsert({
-        where: { name: "General" },
-        update: {},
-        create: { name: "General" },
-      });
-      finalCategoryId = defaultCat.id;
-    }
-
-    const medicine = await prisma.medicine.create({
-      data: {
-        name,
-        genericName,
-        sku,
-        categoryId: finalCategoryId,
-        batches: initialStock > 0 ? {
-          create: {
-            batchNumber: `B-${Math.floor(Math.random() * 9000) + 1000}`,
-            quantity: parseInt(initialStock),
-            expiryDate: new Date(expiryDate || "2026-12-31"),
-            purchasePrice: parseFloat(price) * 0.7, // Mock
-            sellingPrice: parseFloat(price),
-          }
-        } : undefined,
-      },
-      include: {
-        category: true,
-        batches: true,
-      }
+    const data = await request.json();
+    const medicine = await InventoryService.createMedicine({
+      name: data.name,
+      genericName: data.genericName,
+      sku: data.sku,
+      categoryId: data.categoryId,
+      initialStock: data.initialStock ? parseInt(data.initialStock) : 0,
+      expiryDate: data.expiryDate,
+      price: data.price ? parseFloat(data.price) : 0
     });
-
     return NextResponse.json(medicine);
   } catch (error) {
     console.error(error);
