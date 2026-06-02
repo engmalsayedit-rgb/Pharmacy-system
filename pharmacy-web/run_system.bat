@@ -12,7 +12,7 @@ timeout /t 10 /nobreak > nul
 
 echo Launching Google Chrome with Silent Direct Printing...
 :: Launch Chrome pointing to POS with kiosk-printing enabled and ignoring self-signed cert errors
-start chrome --kiosk-printing --ignore-certificate-errors --app=https://localhost:3000/pos
+start chrome --kiosk-printing --ignore-certificate-errors --app=http://localhost:3000/pos
 
 echo.
 echo ========================================

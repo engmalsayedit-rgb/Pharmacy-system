@@ -63,6 +63,13 @@ export const translations = {
     save: "Save",
     loading: "Loading...",
     no_data: "No data available",
+    barcode_active: "Barcode Active",
+    barcode_not_found: "Medicine with barcode \"{code}\" not found",
+    barcode_out_of_stock: "\"{name}\" is out of stock!",
+    barcode_added: "Added \"{name}\" to cart successfully",
+    view_alternatives: "Alternatives",
+    alternatives_title: "Alternatives for {name}",
+    no_alternatives: "No alternatives found with active stock.",
   },
   ar: {
     dashboard: "لوحة التحكم",
@@ -128,6 +135,13 @@ export const translations = {
     save: "حفظ",
     loading: "جاري التحميل...",
     no_data: "لا توجد بيانات متاحة",
+    barcode_active: "قارئ الباركود نشط",
+    barcode_not_found: "الدواء ذو الباركود \"{code}\" غير موجود",
+    barcode_out_of_stock: "الدواء \"{name}\" نفد من المخزن!",
+    barcode_added: "تم إضافة \"{name}\" إلى السلة بنجاح",
+    view_alternatives: "البدائل",
+    alternatives_title: "البدائل العلمية لدواء {name}",
+    no_alternatives: "لا توجد بدائل متاحة في المخزن حالياً.",
   }
 };
 
