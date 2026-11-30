@@ -39,6 +39,7 @@ export async function POST(request: Request) {
       name: data.name,
       genericName: data.genericName,
       sku: data.sku,
+      additionalBarcodes: data.additionalBarcodes,
       categoryId: data.categoryId,
       initialStock: data.initialStock ? parseInt(data.initialStock) : 0,
       expiryDate: data.expiryDate,

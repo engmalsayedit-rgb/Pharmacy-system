@@ -1,6 +1,5 @@
 import type { NextConfig } from "next";
-// @ts-expect-error - next-pwa doesn't have types out of the box
-import withPWAInit from "next-pwa";
+import withPWAInit from "@ducanh2912/next-pwa";
 
 const withPWA = withPWAInit({
   dest: "public",

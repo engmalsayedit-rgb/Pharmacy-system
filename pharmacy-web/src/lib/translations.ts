@@ -70,6 +70,11 @@ export const translations = {
     view_alternatives: "Alternatives",
     alternatives_title: "Alternatives for {name}",
     no_alternatives: "No alternatives found with active stock.",
+    expired: "Expired",
+    near_expiry: "Near Expiry",
+    expiry_warning: "Warning: Batch is near expiry ({date})!",
+    cannot_sell_expired: "Cannot sell expired medicine!",
+    days_left: "{days} days left",
   },
   ar: {
     dashboard: "لوحة التحكم",
@@ -142,6 +147,11 @@ export const translations = {
     view_alternatives: "البدائل",
     alternatives_title: "البدائل العلمية لدواء {name}",
     no_alternatives: "لا توجد بدائل متاحة في المخزن حالياً.",
+    expired: "منتهي الصلاحية",
+    near_expiry: "قريب الانتهاء",
+    expiry_warning: "تنبيه: التشغيلة قريبة الانتهاء ({date})!",
+    cannot_sell_expired: "لا يمكن بيع دواء منتهي الصلاحية!",
+    days_left: "متبقي {days} يوم",
   }
 };
 

@@ -30,15 +30,16 @@ model Supplier {
 }
 
 model Medicine {
-  id          String   @id @default(cuid())
-  name        String
-  genericName String?
-  sku         String   @unique
-  description String?
-  categoryId  String
-  category    Category @relation(fields: [categoryId], references: [id])
-  batches     Batch[]
-  saleItems   SaleItem[]
+  id                 String   @id @default(cuid())
+  name               String
+  genericName        String?
+  sku                String   @unique
+  additionalBarcodes String?
+  description        String?
+  categoryId         String
+  category           Category @relation(fields: [categoryId], references: [id])
+  batches            Batch[]
+  saleItems          SaleItem[]
 }
 
 model Batch {

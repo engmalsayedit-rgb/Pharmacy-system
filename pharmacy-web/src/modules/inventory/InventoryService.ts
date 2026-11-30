@@ -20,7 +20,7 @@ export class InventoryService {
     return { medicines, total, page, limit };
   }
 
-  static async createMedicine(data: { name: string, genericName?: string, sku?: string, categoryId?: string, initialStock: number, expiryDate?: string, price: number }) {
+  static async createMedicine(data: { name: string, genericName?: string, sku?: string, additionalBarcodes?: string, categoryId?: string, initialStock: number, expiryDate?: string, price: number }) {
     let finalCategoryId = data.categoryId;
     if (!finalCategoryId) {
       const defaultCat = await prisma.category.upsert({
@@ -36,6 +36,7 @@ export class InventoryService {
         name: data.name,
         genericName: data.genericName || "",
         sku: data.sku || `SKU-${Math.floor(Math.random() * 100000)}`,
+        additionalBarcodes: data.additionalBarcodes || null,
         categoryId: finalCategoryId,
         batches: data.initialStock > 0 ? {
           create: {

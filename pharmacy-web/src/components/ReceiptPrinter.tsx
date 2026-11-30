@@ -9,6 +9,7 @@ export interface ReceiptData {
   items: { name: string; quantity: number; price: number }[];
   total: number;
   paymentMethod: string;
+  qrCodeUrl?: string;
 }
 
 export interface ReceiptPrinterRef {
@@ -99,6 +100,13 @@ const ReceiptPrinter = forwardRef<ReceiptPrinterRef, {}>((props, ref) => {
           
           <div class="divider"></div>
           
+          ${data.qrCodeUrl ? `
+            <div class="qr-container" style="text-align: center; margin: 15px 0;">
+              <img src="${data.qrCodeUrl}" alt="Receipt QR" style="width: 120px; height: 120px;" />
+            </div>
+            <div class="divider"></div>
+          ` : ""}
+
           <div class="footer">
             <p>Thank you for your visit!</p>
             <p>Please come again.</p>

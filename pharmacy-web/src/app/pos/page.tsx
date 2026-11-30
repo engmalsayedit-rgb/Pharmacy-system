@@ -24,6 +24,7 @@ import { useToast } from "@/components/Toast";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import ReceiptPrinter, { ReceiptPrinterRef } from "@/components/ReceiptPrinter";
+import QRCode from "qrcode";
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -107,9 +108,62 @@ export default function POSPage() {
     setIsAlternativesModalOpen(true);
   };
 
+  // Helper to check expiry status in FEFO order (oldest batch first)
+  const getExpiryStatus = (product: any) => {
+    if (!product.batches || product.batches.length === 0) {
+      return { status: "no_stock" };
+    }
+
+    const activeBatches = product.batches
+      .filter((b: any) => b.quantity > 0)
+      .sort((a: any, b: any) => new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime());
+
+    if (activeBatches.length === 0) {
+      return { status: "no_stock" };
+    }
+
+    const oldestBatch = activeBatches[0];
+    const expiryTime = new Date(oldestBatch.expiryDate).getTime();
+    const now = Date.now();
+    const diffDays = Math.ceil((expiryTime - now) / (1000 * 60 * 60 * 24));
+
+    if (diffDays <= 0) {
+      return { 
+        status: "expired", 
+        days: diffDays, 
+        date: new Date(oldestBatch.expiryDate).toLocaleDateString(), 
+        batchNumber: oldestBatch.batchNumber 
+      };
+    } else if (diffDays <= 90) {
+      return { 
+        status: "near_expiry", 
+        days: diffDays, 
+        date: new Date(oldestBatch.expiryDate).toLocaleDateString(), 
+        batchNumber: oldestBatch.batchNumber 
+      };
+    }
+
+    return { 
+      status: "good", 
+      days: diffDays, 
+      date: new Date(oldestBatch.expiryDate).toLocaleDateString(), 
+      batchNumber: oldestBatch.batchNumber 
+    };
+  };
+
   // Handle scanned barcode search
   const handleBarcodeScanned = (barcode: string) => {
-    const matchedProduct = products.find(p => p.sku && p.sku.toLowerCase() === barcode.toLowerCase());
+    const barcodeLC = barcode.toLowerCase();
+    const matchedProduct = products.find(p => {
+      // Match primary SKU
+      if (p.sku && p.sku.toLowerCase() === barcodeLC) return true;
+      // Match any of the additionalBarcodes (comma-separated)
+      if (p.additionalBarcodes) {
+        const extras = p.additionalBarcodes.split(',').map((b: string) => b.trim().toLowerCase());
+        if (extras.includes(barcodeLC)) return true;
+      }
+      return false;
+    });
     
     if (matchedProduct) {
       const stock = matchedProduct.batches?.reduce((acc: number, b: any) => acc + b.quantity, 0) || 0;
@@ -120,6 +174,15 @@ export default function POSPage() {
         // Automatically find alternatives when a barcode of an out-of-stock item is scanned!
         findAlternatives(matchedProduct);
       } else {
+        const expiryInfo = getExpiryStatus(matchedProduct);
+        if (expiryInfo.status === "expired") {
+          playBeep("error");
+          showToast(t('cannot_sell_expired'), "error");
+          // Prompt for alternatives on scanning expired items as well!
+          findAlternatives(matchedProduct);
+          return;
+        }
+        
         playBeep("success");
         addToCart(matchedProduct);
         const msg = t('barcode_added').replace('{name}', matchedProduct.name);
@@ -184,7 +247,8 @@ export default function POSPage() {
       isFuzzyMatch(query, p.name) || 
       isFuzzyMatch(query, p.sku) || 
       (p.genericName && isFuzzyMatch(query, p.genericName)) ||
-      (p.category?.name && isFuzzyMatch(query, p.category.name))
+      (p.category?.name && isFuzzyMatch(query, p.category.name)) ||
+      (p.additionalBarcodes && p.additionalBarcodes.split(',').some((b: string) => isFuzzyMatch(query, b.trim())))
     );
     setFilteredProducts(results);
   }, [query, products]);
@@ -257,6 +321,18 @@ export default function POSPage() {
   }, [barcodeEnabled, products, cart, isCheckoutModalOpen]);
 
   const addToCart = (product: any) => {
+    const expiryInfo = getExpiryStatus(product);
+
+    if (expiryInfo.status === "expired") {
+      playBeep("error");
+      showToast(t('cannot_sell_expired'), "error");
+      return;
+    }
+
+    if (expiryInfo.status === "near_expiry") {
+      showToast(t('expiry_warning').replace('{date}', expiryInfo.date || ""), "info");
+    }
+
     const existing = cart.find(item => item.id === product.id);
     if (existing) {
       setCart(cart.map(item => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item));
@@ -281,11 +357,29 @@ export default function POSPage() {
 
   const total = cart.reduce((acc, item) => acc + ((item.batches?.[0]?.sellingPrice || 0) * item.quantity), 0);
 
+  const generateReceiptQr = async (receiptNo: string, dateStr: string, totalVal: number) => {
+    try {
+      const pharmacy = settings?.pharmacyName || t('pharmacy_name') || "Pharmacy";
+      const qrText = `Pharmacy: ${pharmacy}
+Receipt: #${receiptNo}
+Date: ${dateStr}
+Total: $${totalVal.toFixed(2)}`;
+      
+      // Generate a Data URL (base64 image)
+      return await QRCode.toDataURL(qrText, { width: 120, margin: 1 });
+    } catch (err) {
+      console.error("Failed to generate QR Code", err);
+      return undefined;
+    }
+  };
+
   const handleCheckout = async () => {
     setIsCheckoutModalOpen(true);
     setIsProcessing(true);
     setCheckoutComplete(false);
     
+    const dateStr = new Date().toLocaleString();
+
     try {
       const res = await fetch("/api/sales", {
         method: "POST",
@@ -305,6 +399,9 @@ export default function POSPage() {
         const receiptNo = data.sale.id.slice(-8).toUpperCase();
         setReceiptTrx(receiptNo);
         
+        // Generate QR Code
+        const qrCodeUrl = await generateReceiptQr(receiptNo, dateStr, total);
+
         // Trigger direct print
         if (printerRef.current) {
           printerRef.current.printReceipt({
@@ -312,14 +409,15 @@ export default function POSPage() {
             address: settings?.address || "",
             phone: settings?.phone || "",
             receiptNo,
-            date: new Date().toLocaleString(),
+            date: dateStr,
             items: cart.map(i => ({ 
               name: i.name, 
               quantity: i.quantity, 
               price: i.batches?.[0]?.sellingPrice || 0 
             })),
             total,
-            paymentMethod
+            paymentMethod,
+            qrCodeUrl
           });
         }
       } else {
@@ -343,6 +441,9 @@ export default function POSPage() {
         // Notify user it's saved locally
         console.log("Sale saved locally for later sync");
         
+        // Generate QR Code
+        const qrCodeUrl = await generateReceiptQr(receiptNo, dateStr, total);
+
         // Trigger direct print
         if (printerRef.current) {
           printerRef.current.printReceipt({
@@ -350,14 +451,15 @@ export default function POSPage() {
             address: settings?.address || "",
             phone: settings?.phone || "",
             receiptNo,
-            date: new Date().toLocaleString(),
+            date: dateStr,
             items: cart.map(i => ({ 
               name: i.name, 
               quantity: i.quantity, 
               price: i.batches?.[0]?.sellingPrice || 0 
             })),
             total,
-            paymentMethod
+            paymentMethod,
+            qrCodeUrl
           });
         }
       } catch (localErr) {

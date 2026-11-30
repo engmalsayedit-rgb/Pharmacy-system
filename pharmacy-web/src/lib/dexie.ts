@@ -5,9 +5,11 @@ export interface Medicine {
   name: string;
   sku: string;
   genericName?: string;
+  additionalBarcodes?: string;
   category?: { name: string };
   batches: Array<{
     id: string;
+    batchNumber?: string;
     sellingPrice: number;
     quantity: number;
     expiryDate: string;
@@ -31,6 +33,11 @@ export class PharmacyDB extends Dexie {
     this.version(1).stores({
       medicines: 'id, name, sku, genericName', // Primary key and indexed props
       pendingSales: '++id, createdAt' // Primary key and indexed props
+    });
+    // v2: Add additionalBarcodes index
+    this.version(2).stores({
+      medicines: 'id, name, sku, genericName, additionalBarcodes',
+      pendingSales: '++id, createdAt'
     });
   }
 }

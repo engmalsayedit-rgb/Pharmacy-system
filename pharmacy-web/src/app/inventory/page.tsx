@@ -47,7 +47,8 @@ export default function InventoryPage() {
     initialStock: "0",
     expiryDate: "",
     price: "0",
-    genericName: ""
+    genericName: "",
+    additionalBarcodes: ""
   });
   const [isAddBatchModalOpen, setIsAddBatchModalOpen] = useState(false);
   const [batchFormData, setBatchFormData] = useState({
@@ -103,6 +104,7 @@ export default function InventoryPage() {
           name: formData.name,
           genericName: formData.genericName,
           sku: formData.sku || `SKU-${Date.now()}`,
+          additionalBarcodes: formData.additionalBarcodes || undefined,
           initialStock: formData.initialStock,
           expiryDate: formData.expiryDate,
           price: formData.price
@@ -111,7 +113,7 @@ export default function InventoryPage() {
       showToast(`${formData.name} added to inventory successfully`);
       setIsAddModalOpen(false);
       fetchInventory();
-      setFormData({ name: "", sku: "", category: "General", initialStock: "0", expiryDate: "", price: "0", genericName: "" });
+      setFormData({ name: "", sku: "", category: "General", initialStock: "0", expiryDate: "", price: "0", genericName: "", additionalBarcodes: "" });
     } catch (e) {
       showToast("Failed to add medicine", "error");
     }
@@ -350,6 +352,25 @@ export default function InventoryPage() {
                     );
                   })}
                 </div>
+
+                {/* Additional Barcodes */}
+                {selectedMedicine.additionalBarcodes && (
+                  <div className="mt-4 p-3 bg-muted/30 rounded-xl border border-border">
+                    <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-1">
+                      <Tag className="w-3 h-3" />
+                      {isRTL ? "باركودات إضافية" : "Additional Barcodes"}
+                    </h4>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedMedicine.additionalBarcodes.split(',').map((bc: string, idx: number) => (
+                        bc.trim() && (
+                          <span key={idx} className="text-[10px] font-mono bg-background border border-border px-2 py-1 rounded-lg text-foreground">
+                            {bc.trim()}
+                          </span>
+                        )
+                      ))}
+                    </div>
+                  </div>
+                )}
                 
                 <button 
                   onClick={() => {
@@ -426,6 +447,23 @@ export default function InventoryPage() {
                   <option value="Supplements">Supplements</option>
                   <option value="First Aid">First Aid</option>
                 </select>
+              </div>
+              {/* Additional Barcodes field */}
+              <div className="space-y-2">
+                <label className="text-sm font-bold text-muted-foreground flex items-center gap-1.5">
+                  <Tag className="w-4 h-4" />
+                  {isRTL ? "باركودات إضافية (اختياري)" : "Additional Barcodes (optional)"}
+                </label>
+                <input
+                  type="text"
+                  value={formData.additionalBarcodes}
+                  onChange={(e) => setFormData({...formData, additionalBarcodes: e.target.value})}
+                  placeholder={isRTL ? "مثال: 12345678, 87654321" : "e.g. 12345678, 87654321"}
+                  className="w-full bg-background border border-border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-medium"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  {isRTL ? "أدخل أكواد الباركود مفصولة بفاصلة. تُستخدم لربط باركودات متعددة بنفس الدواء (محلي، دولي، علبة، شريط)" : "Enter barcodes separated by commas. Allows scanning multiple codes for the same medicine (local, international, box, strip)."}
+                </p>
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-2">
